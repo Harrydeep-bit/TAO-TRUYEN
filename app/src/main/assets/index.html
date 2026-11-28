@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Tạo Truyện</title>
+<style>
+  :root{
+    --tim:#5B3FD6; --tim-dam:#4A2FC4; --tim-nhat:#EFEBFF; --nen:#F6F4FB;
+    --chu:#1F1B2E; --phu:#6B6780; --vien:#E2DDF0; --do:#D64545; --trang:#fff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--nen);color:var(--chu);
+    font-family:-apple-system,Roboto,"Segoe UI",sans-serif;font-size:16px}
+  header{background:var(--tim-dam);color:#fff;padding:14px 16px;font-size:20px;font-weight:700;
+    position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+  header .back{display:none;background:none;border:0;color:#fff;font-size:22px;padding:0 6px 0 0}
+  main{padding:14px 14px 90px}
+  .screen{display:none}
+  .screen.on{display:block}
+  .card{background:var(--trang);border-radius:16px;padding:14px;margin-bottom:12px;
+    box-shadow:0 1px 3px rgba(40,20,90,.08)}
+  .card h3{margin:0 0 10px;font-size:16px}
+  .muted{color:var(--phu);font-size:14px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;border:0;border-radius:12px;padding:11px 14px;cursor:pointer}
+  .btn{background:var(--tim-nhat);color:var(--tim-dam);font-weight:600}
+  .btn.pri{background:var(--tim);color:#fff}
+  .btn.do{background:#FDECEC;color:var(--do)}
+  .btn.full{width:100%;padding:15px;font-size:17px}
+  .btn:disabled{opacity:.5}
+  textarea,input[type=text],input[type=password],select{width:100%;font:inherit;padding:12px;
+    border:1px solid var(--vien);border-radius:12px;background:#fff;color:var(--chu)}
+  textarea{min-height:110px;resize:vertical}
+  .mic-wrap{position:relative}
+  .mic{position:absolute;right:8px;bottom:10px;width:44px;height:44px;border-radius:50%;
+    background:var(--tim);color:#fff;font-size:20px;padding:0}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 12px;border-radius:20px;background:#fff;border:1px solid var(--vien);
+    font-size:15px;color:var(--chu)}
+  .chip.on{background:var(--tim);border-color:var(--tim);color:#fff}
+  .thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .thumbs:empty{display:none}
+  .th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#ddd}
+  .th img{width:100%;height:100%;object-fit:cover}
+  .th .x{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;
+    background:rgba(0,0,0,.6);color:#fff;font-size:14px;padding:0;line-height:24px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;
+    border-top:1px solid var(--vien);z-index:5}
+  nav button{flex:1;background:none;border-radius:0;padding:10px 4px 12px;color:var(--phu);
+    font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  nav button span{font-size:22px}
+  nav button.on{color:var(--tim-dam);font-weight:700}
+  /* story view */
+  .story-title{font-size:24px;font-weight:800;margin:4px 0 6px;line-height:1.3}
+  .story-meta{color:var(--phu);font-size:13px;margin-bottom:12px}
+  .story-imgs{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px}
+  .story-imgs img{height:120px;border-radius:12px}
+  .story-text p{font-size:18px;line-height:1.7;margin:0 0 14px;padding:4px 6px;border-radius:8px;
+    transition:background .2s}
+  .story-text p.doc{background:#FFF4C2}
+  .player{position:sticky;top:56px;z-index:4;background:var(--trang);border-radius:14px;
+    padding:10px;margin-bottom:12px;display:flex;gap:8px;align-items:center;
+    box-shadow:0 2px 6px rgba(40,20,90,.12)}
+  .player select{width:auto;padding:9px}
+  .player .grow{flex:1}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  /* library */
+  .lib-item{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;
+    padding:10px;margin-bottom:10px;box-shadow:0 1px 3px rgba(40,20,90,.08)}
+  .lib-item .pic{width:64px;height:64px;border-radius:10px;background:var(--tim-nhat);
+    flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px}
+  .lib-item .pic img{width:100%;height:100%;object-fit:cover}
+  .lib-item .t{font-weight:700;margin-bottom:3px}
+  .lib-item .s{color:var(--phu);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;
+    -webkit-box-orient:vertical;overflow:hidden}
+  .empty{text-align:center;color:var(--phu);padding:40px 10px}
+  /* loading */
+  #loading{position:fixed;inset:0;background:rgba(30,20,60,.55);display:none;z-index:20;
+    align-items:center;justify-content:center}
+  #loading.on{display:flex}
+  #loading .box{background:#fff;border-radius:18px;padding:26px 24px;text-align:center;width:80%}
+  .spin{width:46px;height:46px;border:5px solid var(--tim-nhat);border-top-color:var(--tim);
+    border-radius:50%;margin:0 auto 14px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  label.radio{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--vien);
+    border-radius:12px;margin-bottom:8px}
+  label.radio input{width:20px;height:20px}
+  .field{margin-bottom:12px}
+  .field>div{font-weight:600;margin-bottom:6px;font-size:15px}
+  a.link{color:var(--tim);font-weight:600}
+  .err{background:#FDECEC;color:var(--do);border-radius:12px;padding:12px;margin-bottom:12px;display:none}
+  .err.on{display:block}
+</style>
+</head>
+<body>
+
+<header><button class="back" id="backBtn" onclick="handleBack()">←</button><span id="hTitle">Tạo Truyện</span></header>
+
+<main>
+  <!-- ========== TẠO TRUYỆN ========== -->
+  <section class="screen on" id="sc-create">
+    <div class="err" id="createErr"></div>
+
+    <div class="card">
+      <h3>📷 Hình ảnh <span class="muted">(tối đa 4 ảnh, không bắt buộc)</span></h3>
+      <div class="row">
+        <button class="btn" style="flex:1" onclick="Android.pickImages()">🖼️ Chọn ảnh</button>
+        <button class="btn" style="flex:1" onclick="Android.takePhoto()">📸 Chụp ảnh</button>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+
+    <div class="card">
+      <h3>✍️ Nội dung câu chuyện</h3>
+      <div class="mic-wrap">
+        <textarea id="desc" placeholder="Ví dụ: Một chú mèo nhỏ đi lạc trong chợ Tết, được một bà cụ bán hoa giúp tìm đường về nhà…"></textarea>
+        <button class="mic" onclick="Android.startVoice()" title="Nói">🎤</button>
+      </div>
+      <div class="muted" style="margin-top:6px">Bấm 🎤 để nói thay vì gõ. Có thể chỉ đưa ảnh, chỉ mô tả, hoặc cả hai.</div>
+    </div>
+
+    <div class="card">
+      <h3>📚 Thể loại</h3>
+      <div class="chips" id="genres"></div>
+    </div>
+
+    <div class="card">
+      <h3>📏 Độ dài</h3>
+      <div class="chips" id="lengths"></div>
+    </div>
+
+    <div class="card">
+      <h3>📝 Ghi chú thêm <span class="muted">(không bắt buộc)</span></h3>
+      <input type="text" id="notes" placeholder="Tên nhân vật, bối cảnh, kết thúc có hậu…">
+    </div>
+
+    <button class="btn pri full" onclick="createStory()">✨ Tạo truyện</button>
+  </section>
+
+  <!-- ========== XEM TRUYỆN ========== -->
+  <section class="screen" id="sc-story">
+    <div class="player">
+      <button class="btn pri grow" id="playBtn" onclick="togglePlay()">▶ Đọc truyện</button>
+      <select id="rate" onchange="changeRate()">
+        <option value="0.8">Chậm</option>
+        <option value="1.0" selected>Vừa</option>
+        <option value="1.2">Nhanh</option>
+      </select>
+    </div>
+    <div class="story-title" id="stTitle"></div>
+    <div class="story-meta" id="stMeta"></div>
+    <div class="story-imgs" id="stImgs"></div>
+    <div class="story-text" id="stText"></div>
+    <div class="actions">
+      <button class="btn" onclick="shareStory()">📤 Chia sẻ</button>
+      <button class="btn" onclick="copyStory()">📋 Sao chép</button>
+      <button class="btn" id="rewriteBtn" onclick="rewriteStory()">🔄 Viết bản khác</button>
+      <button class="btn do" id="delBtn" onclick="deleteStory()">🗑️ Xoá</button>
+    </div>
+  </section>
+
+  <!-- ========== TỦ TRUYỆN ========== -->
+  <section class="screen" id="sc-library">
+    <input type="text" id="search" placeholder="🔍 Tìm truyện…" oninput="renderLibrary()" style="margin-bottom:12px">
+    <div id="libList"></div>
+  </section>
+
+  <!-- ========== CÀI ĐẶT ========== -->
+  <section class="screen" id="sc-settings">
+    <div class="card">
+      <h3>🤖 Dịch vụ AI</h3>
+      <label class="radio"><input type="radio" name="prov" value="gemini" onchange="saveSet()"> <div><b>Google Gemini</b><div class="muted">Miễn phí, chỉ cần tạo key</div></div></label>
+      <label class="radio"><input type="radio" name="prov" value="claude" onchange="saveSet()"> <div><b>Claude</b><div class="muted">Cần key API trả phí (không dùng được gói Claude Pro)</div></div></label>
+    </div>
+
+    <div class="card">
+      <h3>🔑 Key Gemini</h3>
+      <div class="field"><input type="password" id="gKey" placeholder="Dán key Gemini vào đây" oninput="saveSet()"></div>
+      <div class="muted">Cách lấy key miễn phí:<br>
+        1. Mở <a class="link" href="#" onclick="Android.openUrl('https://aistudio.google.com/apikey');return false">aistudio.google.com/apikey</a> và đăng nhập Gmail.<br>
+        2. Bấm <b>Create API key</b> (Tạo khoá API).<br>
+        3. Sao chép key rồi dán vào ô trên.</div>
+      <div class="field" style="margin-top:12px"><div>Model Gemini</div>
+        <input type="text" id="gModel" placeholder="gemini-flash-latest" oninput="saveSet()"></div>
+    </div>
+
+    <div class="card">
+      <h3>🔑 Key Claude <span class="muted">(không bắt buộc)</span></h3>
+      <div class="field"><input type="password" id="cKey" placeholder="sk-ant-…" oninput="saveSet()"></div>
+      <div class="muted">Lấy ở <a class="link" href="#" onclick="Android.openUrl('https://console.anthropic.com/settings/keys');return false">console.anthropic.com</a>, phải nạp tiền API riêng.</div>
+      <div class="field" style="margin-top:12px"><div>Model Claude</div>
+        <input type="text" id="cModel" placeholder="claude-sonnet-5-5" oninput="saveSet()"></div>
+    </div>
+
+    <div class="card">
+      <h3>🔊 Giọng đọc</h3>
+      <div class="muted" id="ttsInfo">Đang kiểm tra…</div>
+      <button class="btn" style="margin-top:10px" onclick="Android.installVoice()">Cài / chọn giọng tiếng Việt</button>
+    </div>
+
+    <button class="btn pri full" onclick="testKey()">✅ Kiểm tra key</button>
+  </section>
+</main>
+
+<nav>
+  <button class="on" id="nav-create" onclick="go('create')"><span>✨</span>Tạo truyện</button>
+  <button id="nav-library" onclick="go('library')"><span>📚</span>Tủ truyện</button>
+  <button id="nav-settings" onclick="go('settings')"><span>⚙️</span>Cài đặt</button>
+</nav>
+
+<div id="loading"><div class="box"><div class="spin"></div><div id="loadMsg" style="font-weight:600">Đang viết truyện…</div><div class="muted" style="margin-top:6px">Thường mất 10–40 giây</div></div></div>
+
+<script>
+// ---------- dữ liệu ----------
+const GENRES = [
+  {id:'cotich', name:'Cổ tích', hint:'Truyện cổ tích Việt Nam, có yếu tố kỳ ảo, người tốt được đền đáp.'},
+  {id:'thieunhi', name:'Thiếu nhi', hint:'Truyện cho trẻ em: trong sáng, dễ hiểu, câu ngắn, ấm áp, không có chi tiết đáng sợ.'},
+  {id:'phieuluu', name:'Phiêu lưu', hint:'Truyện phiêu lưu, nhiều tình huống hấp dẫn, nhịp nhanh.'},
+  {id:'tinhcam', name:'Tình cảm', hint:'Truyện tình cảm nhẹ nhàng, sâu lắng về gia đình, tình bạn hoặc tình yêu.'},
+  {id:'haihuoc', name:'Hài hước', hint:'Truyện hài hước, dí dỏm, có tình huống gây cười tự nhiên.'},
+  {id:'ngungon', name:'Ngụ ngôn', hint:'Truyện ngụ ngôn, kết thúc rút ra một bài học rõ ràng.'},
+  {id:'trinhtham', name:'Trinh thám', hint:'Truyện trinh thám, có bí ẩn và lời giải bất ngờ nhưng hợp lý.'},
+  {id:'vientuong', name:'Viễn tưởng', hint:'Truyện khoa học viễn tưởng hoặc giả tưởng, thế giới tưởng tượng sinh động.'},
+  {id:'kinhdi', name:'Ly kỳ', hint:'Truyện ly kỳ, hơi rùng rợn nhưng không ghê sợ.'},
+  {id:'doithuong', name:'Đời thường', hint:'Truyện đời thường, chân thực, gần gũi cuộc sống người Việt.'},
+  {id:'tieuthuyet', name:'Tiểu thuyết', hint:'Văn phong tiểu thuyết: miêu tả cảnh và nội tâm sâu, câu văn giàu hình ảnh.'}
+];
+const LENGTHS = [
+  {id:'ngan', name:'Ngắn (~3 phút đọc)', words:450},
+  {id:'vua', name:'Vừa (~6 phút)', words:900},
+  {id:'dai', name:'Dài (~12 phút)', words:1800}
+];
+
+let images = [];          // {data, thumb}
+let genre = 'cotich', length = 'vua';
+let stories = [];
+let settings = {};
+let current = null;       // truyện đang xem
+let lastReq = null;       // để "viết bản khác"
+let screen = 'create', prevScreen = 'create';
+let speaking = false, speakIdx = 0, chunks = [];
+let delArmed = false;
+
+// ---------- khởi động ----------
+function init(){
+  try{ stories = JSON.parse(Android.loadStories()) || []; }catch(e){ stories = []; }
+  try{ settings = JSON.parse(Android.getSettings()) || {}; }catch(e){ settings = {}; }
+  if(!settings.provider) settings.provider = 'gemini';
+  if(settings.genre) genre = settings.genre;
+  if(settings.length) length = settings.length;
+  if(settings.rate) document.getElementById('rate').value = settings.rate;
+  renderChips();
+  loadSetForm();
+  if(!activeKey()) setTimeout(()=>{ go('settings'); Android.showToast('Anh nhập key Gemini trước để bắt đầu nhé'); }, 300);
+}
+
+function renderChips(){
+  const g = document.getElementById('genres');
+  g.innerHTML = GENRES.map(x=>`<button class="chip ${x.id===genre?'on':''}" onclick="pickGenre('${x.id}')">${x.name}</button>`).join('');
+  const l = document.getElementById('lengths');
+  l.innerHTML = LENGTHS.map(x=>`<button class="chip ${x.id===length?'on':''}" onclick="pickLength('${x.id}')">${x.name}</button>`).join('');
+}
+function pickGenre(id){ genre = id; settings.genre=id; persistSet(); renderChips(); }
+function pickLength(id){ length = id; settings.length=id; persistSet(); renderChips(); }
+
+// ---------- điều hướng ----------
+const TITLES = {create:'Tạo Truyện', story:'Truyện', library:'Tủ truyện', settings:'Cài đặt'};
+function go(name){
+  if(name !== 'story') stopReading();
+  if(screen !== 'story') prevScreen = screen;
+  screen = name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.getElementById('sc-'+name).classList.add('on');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));
+  const nb = document.getElementById('nav-'+(name==='story'?prevScreen:name));
+  if(nb) nb.classList.add('on');
+  document.getElementById('hTitle').textContent = TITLES[name];
+  document.getElementById('backBtn').style.display = name==='story' ? 'inline' : 'none';
+  if(name==='library') renderLibrary();
+  if(name==='settings') updateTtsInfo();
+  window.scrollTo(0,0);
+}
+function handleBack(){
+  if(screen==='story'){ go(prevScreen); return true; }
+  if(screen!=='create'){ go('create'); return true; }
+  return false;
+}
+
+// ---------- ảnh ----------
+function onImages(arr){
+  for(const im of arr){ if(images.length<4) images.push(im); }
+  if(arr.length && images.length>=4) Android.showToast('Tối đa 4 ảnh');
+  renderThumbs();
+}
+function removeImg(i){ images.splice(i,1); renderThumbs(); }
+function renderThumbs(){
+  document.getElementById('thumbs').innerHTML = images.map((im,i)=>
+    `<div class="th"><img src="data:image/jpeg;base64,${im.thumb}"><button class="x" onclick="removeImg(${i})">✕</button></div>`).join('');
+}
+
+// ---------- giọng nói ----------
+function onVoice(text){
+  const d = document.getElementById('desc');
+  d.value = (d.value.trim() ? d.value.trim()+' ' : '') + text;
+}
+
+// ---------- tạo truyện ----------
+function buildPrompt(desc, notes, g, l, nImg){
+  const G = GENRES.find(x=>x.id===g) || GENRES[0];
+  const L = LENGTHS.find(x=>x.id===l) || LENGTHS[1];
+  let p = `Bạn là một nhà văn Việt Nam kể chuyện rất hay, giàu cảm xúc.\n`;
+  p += `Hãy viết một câu chuyện thể loại "${G.name}" bằng tiếng Việt, dài khoảng ${L.words} từ.\n`;
+  p += `Phong cách: ${G.hint}\n`;
+  if(nImg>0){
+    p += `\nDựa vào ${nImg>1 ? nImg+' hình ảnh' : 'hình ảnh'} đính kèm: quan sát kỹ khung cảnh, nhân vật, con vật, đồ vật, màu sắc, thời tiết và cảm xúc trong ảnh, rồi đưa những chi tiết đó vào câu chuyện một cách tự nhiên.`;
+    if(nImg>1) p += ` Các ảnh có thể là các phần khác nhau của câu chuyện, hãy kết nối chúng theo thứ tự.`;
+    p += `\n`;
+  }
+  if(desc) p += `\nÝ tưởng / nội dung người dùng muốn:\n"""${desc}"""\n`;
+  if(notes) p += `\nYêu cầu thêm: ${notes}\n`;
+  p += `\nCách trình bày bắt buộc:
+- Dòng đầu tiên ghi đúng dạng: TIÊU ĐỀ: <tên câu chuyện>
+- Sau đó là nội dung truyện, chia thành nhiều đoạn, giữa các đoạn có một dòng trống.
+- Câu chuyện có mở đầu, diễn biến, cao trào và kết thúc trọn vẹn.
+- Văn phong tự nhiên, trôi chảy, dễ đọc thành tiếng.
+- Không dùng ký hiệu markdown (không có **, #, gạch đầu dòng). Không viết lời giải thích ngoài câu chuyện.`;
+  return p;
+}
+
+function activeKey(){
+  return settings.provider==='claude' ? (settings.cKey||'').trim() : (settings.gKey||'').trim();
+}
+
+function showErr(msg){
+  const e = document.getElementById('createErr');
+  e.textContent = msg; e.classList.toggle('on', !!msg);
+  if(msg) window.scrollTo(0,0);
+}
+
+function createStory(){
+  showErr('');
+  const desc = document.getElementById('desc').value.trim();
+  const notes = document.getElementById('notes').value.trim();
+  if(!desc && images.length===0){ showErr('Anh đưa ít nhất một ảnh hoặc viết vài dòng mô tả nhé.'); return; }
+  if(!activeKey()){ showErr('Anh chưa nhập API key. Vào tab Cài đặt để nhập.'); return; }
+  lastReq = {desc, notes, genre, length, images: images.slice()};
+  runGenerate(lastReq);
+}
+
+function rewriteStory(){
+  if(!lastReq) return;
+  runGenerate(lastReq);
+}
+
+let cbSeq = 0; const callbacks = {};
+function aiCall(prompt, imgs){
+  return new Promise((resolve,reject)=>{
+    const id = 'cb'+(++cbSeq);
+    callbacks[id] = {resolve,reject};
+    const prov = settings.provider || 'gemini';
+    Android.generate(JSON.stringify({
+      provider: prov,
+      key: activeKey(),
+      model: prov==='claude' ? (settings.cModel||'') : (settings.gModel||''),
+      prompt, images: imgs
+    }), id);
+  });
+}
+function onGenResult(id, ok, text){
+  const c = callbacks[id]; if(!c) return; delete callbacks[id];
+  ok ? c.resolve(text) : c.reject(new Error(text));
+}
+
+function setLoading(on, msg){
+  document.getElementById('loading').classList.toggle('on', on);
+  if(msg) document.getElementById('loadMsg').textContent = msg;
+}
+
+async function runGenerate(req){
+  stopReading();
+  setLoading(true, 'Đang viết truyện…');
+  try{
+    const prompt = buildPrompt(req.desc, req.notes, req.genre, req.length, req.images.length);
+    const raw = await aiCall(prompt, req.images.map(i=>i.data));
+    const st = parseStory(raw);
+    st.id = Date.now().toString(36);
+    st.created = Date.now();
+    st.genre = req.genre; st.length = req.length; st.desc = req.desc;
+    st.thumbs = req.images.map(i=>i.thumb);
+    stories.unshift(st);
+    persistStories();
+    setLoading(false);
+    openStory(st, true);
+  }catch(e){
+    setLoading(false);
+    if(screen!=='create') go('create');
+    showErr(e.message || String(e));
+  }
+}
+
+function parseStory(raw){
+  let text = raw.replace(/\r/g,'').replace(/\*\*|__/g,'').replace(/^#+\s*/gm,'').trim();
+  let title = '';
+  const lines = text.split('\n');
+  const idx = lines.findIndex(l=>/^\s*(TIÊU ĐỀ|Tiêu đề|TÊN TRUYỆN|Tên truyện)\s*[:：]/.test(l));
+  if(idx>=0 && idx<5){
+    title = lines[idx].replace(/^\s*[^:：]+[:：]\s*/,'').trim();
+    lines.splice(0, idx+1);
+  }else if(lines[0] && lines[0].length < 80){
+    title = lines.shift().trim();
+  }
+  title = title.replace(/^["“”«»']+|["“”«»']+$/g,'') || 'Câu chuyện không tên';
+  const paras = lines.join('\n').split(/\n\s*\n/).map(p=>p.replace(/\n/g,' ').trim()).filter(Boolean);
+  return {title, paras};
+}
+
+// ---------- xem truyện ----------
+function openStory(st, fresh){
+  current = st; delArmed = false; speakIdx = 0; speaking = false; updatePlayBtn();
+  document.getElementById('delBtn').textContent = '🗑️ Xoá';
+  document.getElementById('rewriteBtn').style.display = fresh && lastReq ? '' : 'none';
+  document.getElementById('stTitle').textContent = st.title;
+  const G = GENRES.find(x=>x.id===st.genre);
+  document.getElementById('stMeta').textContent = (G?G.name+' · ':'') + fmtDate(st.created) + ' · ' + countWords(st) + ' từ';
+  document.getElementById('stImgs').innerHTML = (st.thumbs||[]).map(t=>`<img src="data:image/jpeg;base64,${t}">`).join('');
+  document.getElementById('stText').innerHTML = st.paras.map((p,i)=>`<p id="p${i}" onclick="readFrom(${i})">${esc(p)}</p>`).join('');
+  go('story');
+}
+function countWords(st){ return st.paras.join(' ').split(/\s+/).filter(Boolean).length; }
+function fmtDate(t){ const d=new Date(t); return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear(); }
+function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function storyText(st){ return st.title + '\n\n' + st.paras.join('\n\n'); }
+
+function shareStory(){ if(current) Android.share(storyText(current)); }
+function copyStory(){ if(current) Android.copy(storyText(current)); }
+function deleteStory(){
+  if(!current) return;
+  if(!delArmed){ delArmed = true; document.getElementById('delBtn').textContent = 'Bấm lần nữa để xoá'; return; }
+  stories = stories.filter(s=>s.id!==current.id);
+  persistStories();
+  current = null;
+  Android.showToast('Đã xoá truyện');
+  go('library');
+}
+
+// ---------- đọc to ----------
+// đoạn 0..n-1 = các đoạn văn; tiêu đề đọc kèm đoạn đầu
+function buildChunks(st){
+  return st.paras.map((p,i)=> i===0 ? st.title + '. ' + p : p);
+}
+function togglePlay(){ speaking ? stopReading() : readFrom(speakIdx); }
+function readFrom(i){
+  if(!current) return;
+  const s = Android.ttsStatus();
+  if(s!=='ok'){
+    Android.showToast(s==='missing' ? 'Máy chưa có giọng đọc tiếng Việt. Vào Cài đặt > Giọng đọc để cài.' : 'Giọng đọc đang khởi động, anh thử lại sau vài giây');
+    return;
+  }
+  chunks = buildChunks(current);
+  if(i>=chunks.length) i = 0;
+  speakIdx = i; speaking = true;
+  Android.speak(JSON.stringify(chunks), i, parseFloat(document.getElementById('rate').value));
+  updatePlayBtn(); highlight(i);
+}
+function stopReading(){
+  if(speaking){ Android.stopSpeak(); }
+  speaking = false; updatePlayBtn(); highlight(-1);
+}
+function changeRate(){
+  settings.rate = document.getElementById('rate').value; persistSet();
+  if(speaking) readFrom(speakIdx);
+}
+function onSpeakProgress(i){ speakIdx = i; highlight(i); }
+function onSpeakDone(){ speaking = false; speakIdx = 0; updatePlayBtn(); highlight(-1); }
+function updatePlayBtn(){
+  document.getElementById('playBtn').textContent = speaking ? '⏸ Dừng đọc' : (speakIdx>0 ? '▶ Đọc tiếp' : '▶ Đọc truyện');
+}
+function highlight(i){
+  document.querySelectorAll('.story-text p').forEach(p=>p.classList.remove('doc'));
+  if(i<0) return;
+  const el = document.getElementById('p'+i);
+  if(el){ el.classList.add('doc'); el.scrollIntoView({behavior:'smooth', block:'center'}); }
+}
+
+// ---------- tủ truyện ----------
+function renderLibrary(){
+  const q = (document.getElementById('search').value||'').toLowerCase().trim();
+  const list = stories.filter(s=>!q || s.title.toLowerCase().includes(q) || s.paras.join(' ').toLowerCase().includes(q));
+  const box = document.getElementById('libList');
+  if(!stories.length){ box.innerHTML = '<div class="empty">📖<br><br>Chưa có truyện nào.<br>Vào tab <b>Tạo truyện</b> để viết truyện đầu tiên.</div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="empty">Không tìm thấy truyện phù hợp.</div>'; return; }
+  box.innerHTML = list.map(s=>{
+    const G = GENRES.find(x=>x.id===s.genre);
+    const pic = s.thumbs && s.thumbs[0] ? `<img src="data:image/jpeg;base64,${s.thumbs[0]}">` : '📖';
+    return `<div class="lib-item" onclick="openById('${s.id}')"><div class="pic">${pic}</div>
+      <div style="min-width:0"><div class="t">${esc(s.title)}</div>
+      <div class="s">${(G?G.name+' · ':'')+fmtDate(s.created)} — ${esc((s.paras[0]||'').slice(0,120))}</div></div></div>`;
+  }).join('');
+}
+function openById(id){ const s = stories.find(x=>x.id===id); if(s) openStory(s, false); }
+
+// ---------- cài đặt ----------
+function loadSetForm(){
+  document.querySelectorAll('input[name=prov]').forEach(r=>r.checked = r.value===settings.provider);
+  document.getElementById('gKey').value = settings.gKey||'';
+  document.getElementById('gModel').value = settings.gModel||'';
+  document.getElementById('cKey').value = settings.cKey||'';
+  document.getElementById('cModel').value = settings.cModel||'';
+}
+function saveSet(){
+  const r = document.querySelector('input[name=prov]:checked');
+  settings.provider = r ? r.value : 'gemini';
+  settings.gKey = document.getElementById('gKey').value.trim();
+  settings.gModel = document.getElementById('gModel').value.trim();
+  settings.cKey = document.getElementById('cKey').value.trim();
+  settings.cModel = document.getElementById('cModel').value.trim();
+  persistSet();
+}
+function persistSet(){ Android.saveSettings(JSON.stringify(settings)); }
+function persistStories(){ Android.saveStories(JSON.stringify(stories)); }
+
+function updateTtsInfo(){
+  const s = Android.ttsStatus();
+  document.getElementById('ttsInfo').textContent =
+    s==='ok' ? '✅ Đã có giọng đọc tiếng Việt.' :
+    s==='missing' ? '⚠️ Máy chưa có giọng tiếng Việt. Bấm nút dưới để cài (nên chọn "Dịch vụ lời nói của Google").' :
+    'Đang khởi động giọng đọc…';
+}
+
+async function testKey(){
+  saveSet();
+  if(!activeKey()){ Android.showToast('Anh chưa nhập key'); return; }
+  setLoading(true, 'Đang kiểm tra key…');
+  try{
+    await aiCall('Trả lời đúng một chữ: OK', []);
+    setLoading(false);
+    Android.showToast('✅ Key dùng được! Anh có thể tạo truyện.');
+  }catch(e){
+    setLoading(false);
+    Android.showToast('❌ ' + e.message);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
